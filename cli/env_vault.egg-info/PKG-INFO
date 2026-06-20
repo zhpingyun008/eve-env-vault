@@ -1,0 +1,20 @@
+Metadata-Version: 2.4
+Name: env-vault
+Version: 0.1.0
+Summary: Team environment variable manager with AES-256-GCM encryption
+Author: Env Vault
+Author-email: team@env-vault.dev
+Classifier: Development Status :: 4 - Beta
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Topic :: Security :: Cryptography
+Requires-Python: >=3.10
+Requires-Dist: click>=8.0
+Requires-Dist: cryptography>=41.0
+Dynamic: author
+Dynamic: author-email
+Dynamic: classifier
+Dynamic: requires-dist
+Dynamic: requires-python
+Dynamic: summary

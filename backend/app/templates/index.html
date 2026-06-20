@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Env Vault — Team Environment Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        vault: { 800: '#1e1b4b', 700: '#2e2a6e', 600: '#3d3a8a', 500: '#4f46e5', 400: '#6b62f0' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+    <nav class="border-b border-gray-800 bg-gray-900/80 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🔐</span>
+                <span class="font-bold text-xl text-white">Env Vault</span>
+                <span class="text-xs bg-vault-500/20 text-vault-400 px-2 py-0.5 rounded-full">MVP</span>
+            </div>
+            <div id="nav-auth" class="flex items-center gap-3">
+                <span id="nav-user" class="text-sm text-gray-400 hidden"></span>
+                <button id="btn-logout" onclick="logout()" class="text-sm text-gray-500 hover:text-red-400 hidden">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" id="app-root">
+        <!-- Auth Screen -->
+        <div id="auth-screen" class="max-w-md mx-auto mt-20 fade-in">
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 p-8 shadow-2xl">
+                <div class="text-center mb-8">
+                    <span class="text-5xl">🔐</span>
+                    <h1 class="text-2xl font-bold mt-4 text-white">Env Vault</h1>
+                    <p class="text-gray-400 mt-2">Team environment variable manager</p>
+                </div>
+                <div id="auth-form">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Name</label>
+                        <input id="reg-name" type="text" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="Your name">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Email</label>
+                        <input id="auth-email" type="email" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="you@example.com">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-300 mb-1">Password</label>
+                        <input id="auth-password" type="password" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="Min 8 characters">
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="login()" class="flex-1 bg-vault-500 hover:bg-vault-400 text-white font-medium rounded-lg px-4 py-2.5 transition-all text-sm">Sign In</button>
+                        <button onclick="register()" class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200 font-medium rounded-lg px-4 py-2.5 transition-all border border-gray-700 text-sm">Register</button>
+                    </div>
+                    <p id="auth-error" class="text-red-400 text-sm mt-4 text-center hidden"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="hidden fade-in">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h1 class="text-2xl font-bold text-white">Projects</h1>
+                    <p class="text-gray-400 text-sm mt-1">Manage your team environment variables</p>
+                </div>
+                <button onclick="showCreateProject()" class="bg-vault-500 hover:bg-vault-400 text-white font-medium rounded-lg px-4 py-2.5 transition-all text-sm flex items-center gap-2">
+                    <span>+</span> New Project
+                </button>
+            </div>
+
+            <!-- Create Project Form -->
+            <div id="create-project-form" class="bg-gray-900 border border-gray-800 rounded-xl p-6 mb-8 hidden fade-in">
+                <h2 class="text-lg font-semibold mb-4">Create Project</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <input id="new-project-name" type="text" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="Project name">
+                    <input id="new-project-desc" type="text" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-vault-500 col-span-2" placeholder="Description (optional)">
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="createProject()" class="bg-vault-500 hover:bg-vault-400 text-white font-medium rounded-lg px-4 py-2 transition-all text-sm">Create</button>
+                    <button onclick="document.getElementById('create-project-form').classList.add('hidden')" class="text-gray-400 hover:text-gray-200 px-4 py-2 text-sm">Cancel</button>
+                </div>
+            </div>
+
+            <!-- Project List -->
+            <div id="project-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Project Detail -->
+        <div id="project-detail" class="hidden fade-in">
+            <button onclick="showDashboard()" class="text-gray-400 hover:text-white text-sm mb-4 flex items-center gap-2">
+                <span>&larr;</span> Back to Projects
+            </button>
+            <div id="project-header" class="mb-8">
+                <h1 class="text-2xl font-bold text-white" id="detail-project-name"></h1>
+                <p class="text-gray-400 text-sm mt-1" id="detail-project-desc"></p>
+            </div>
+
+            <!-- Environments -->
+            <div id="env-list" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
+
+            <!-- Detail panel (vars / history / members) -->
+            <div id="env-detail" class="hidden bg-gray-900 border border-gray-800 rounded-xl p-6 fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold" id="env-detail-title"></h2>
+                    <div class="flex gap-2">
+                        <button onclick="showHistory()" class="text-sm text-gray-400 hover:text-white">History</button>
+                        <button onclick="showMembers()" class="text-sm text-gray-400 hover:text-white">Members</button>
+                    </div>
+                </div>
+                <div id="env-vars" class="space-y-3"></div>
+                <button onclick="addVarRow()" class="mt-4 text-sm text-vault-400 hover:text-vault-300">+ Add Variable</button>
+                <button onclick="saveVars()" class="mt-4 ml-4 bg-vault-500 hover:bg-vault-400 text-white font-medium rounded-lg px-4 py-2 transition-all text-sm">Save All</button>
+                <p id="save-status" class="text-sm mt-2 hidden"></p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- State ---
+        let TOKEN = localStorage.getItem('env_vault_token') || null;
+        let USER = null;
+        let CURRENT_PROJECT = null;
+        let CURRENT_ENV = null;
+        let CURRENT_VARS = {};
+
+        // --- API helper ---
+        const API = window.location.origin + '/api';
+
+        async function api(method, path, body) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+            const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || 'API Error');
+            return data;
+        }
+
+        // --- Auth ---
+        async function login() {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            try {
+                const data = await api('POST', '/auth/login', { email, password });
+                TOKEN = data.access_token;
+                localStorage.setItem('env_vault_token', TOKEN);
+                await initApp();
+            } catch (e) {
+                showAuthError(e.message);
+            }
+        }
+
+        async function register() {
+            const name = document.getElementById('reg-name').value || 'User';
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            try {
+                const data = await api('POST', '/auth/register', { email, password, name });
+                TOKEN = data.access_token;
+                localStorage.setItem('env_vault_token', TOKEN);
+                await initApp();
+            } catch (e) {
+                showAuthError(e.message);
+            }
+        }
+
+        function logout() {
+            TOKEN = null;
+            USER = null;
+            localStorage.removeItem('env_vault_token');
+            showAuth();
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        // --- Navigation ---
+        function showAuth() {
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('project-detail').classList.add('hidden');
+            document.getElementById('btn-logout').classList.add('hidden');
+            document.getElementById('nav-user').classList.add('hidden');
+        }
+
+        async function showDashboard() {
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('project-detail').classList.add('hidden');
+            document.getElementById('env-detail').classList.add('hidden');
+            await loadProjects();
+        }
+
+        // --- Init ---
+        async function initApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('btn-logout').classList.remove('hidden');
+            document.getElementById('nav-user').classList.remove('hidden');
+            try {
+                USER = await api('GET', '/auth/me');
+                document.getElementById('nav-user').textContent = USER.name + ' (' + USER.email + ')';
+                await showDashboard();
+            } catch (e) {
+                showAuth();
+            }
+        }
+
+        // --- Projects ---
+        async function loadProjects() {
+            const projects = await api('GET', '/projects');
+            const list = document.getElementById('project-list');
+            list.innerHTML = projects.map(p => `
+                <div onclick="openProject('${p.id}')" class="bg-gray-900 border border-gray-800 hover:border-vault-500/50 rounded-xl p-5 cursor-pointer transition-all">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-semibold text-white">${p.name}</h3>
+                        <span class="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded-full">${p.member_count} member${p.member_count !== 1 ? 's' : ''}</span>
+                    </div>
+                    <p class="text-sm text-gray-400">${p.description || 'No description'}</p>
+                    <p class="text-xs text-gray-600 mt-3">Created ${new Date(p.created_at).toLocaleDateString()}</p>
+                </div>
+            `).join('');
+        }
+
+        function showCreateProject() {
+            document.getElementById('create-project-form').classList.toggle('hidden');
+        }
+
+        async function createProject() {
+            const name = document.getElementById('new-project-name').value;
+            const desc = document.getElementById('new-project-desc').value;
+            if (!name) return;
+            await api('POST', '/projects', { name, description: desc });
+            document.getElementById('create-project-form').classList.add('hidden');
+            document.getElementById('new-project-name').value = '';
+            document.getElementById('new-project-desc').value = '';
+            await loadProjects();
+        }
+
+        // --- Project Detail ---
+        async function openProject(projectId) {
+            CURRENT_PROJECT = await api('GET', '/projects/' + projectId);
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('project-detail').classList.remove('hidden');
+            document.getElementById('detail-project-name').textContent = CURRENT_PROJECT.name;
+            document.getElementById('detail-project-desc').textContent = CURRENT_PROJECT.description || 'No description';
+
+            // Load environments
+            const envs = await api('GET', `/projects/${projectId}/envs`);
+            const envList = document.getElementById('env-list');
+            envList.innerHTML = envs.map(e => `
+                <div onclick="openEnv('${e.name}')" class="bg-gray-900 border border-gray-800 hover:border-vault-500/50 rounded-xl p-5 cursor-pointer transition-all text-center">
+                    <div class="text-3xl mb-2">${e.name === 'prod' ? '🚀' : e.name === 'staging' ? '🧪' : '💻'}</div>
+                    <h3 class="font-semibold text-white capitalize">${e.name}</h3>
+                    <p class="text-xs text-gray-500 mt-2">Click to manage</p>
+                </div>
+            `).join('');
+        }
+
+        // --- Environment Vars ---
+        async function openEnv(envName) {
+            CURRENT_ENV = envName;
+            document.getElementById('env-detail').classList.remove('hidden');
+            document.getElementById('env-detail-title').textContent = envName.toUpperCase() + ' Variables';
+            CURRENT_VARS = {};
+
+            // Load vars
+            try {
+                const data = await api('GET', `/projects/${CURRENT_PROJECT.id}/envs/${envName}/vars`);
+                if (data.encrypted_data) {
+                    document.getElementById('save-status').textContent = 'Encrypted data loaded (decrypt client-side)';
+                    document.getElementById('save-status').classList.remove('hidden');
+                    document.getElementById('save-status').className = 'text-sm mt-2 text-yellow-400';
+                } else {
+                    document.getElementById('save-status').textContent = 'No variables yet. Add some below.';
+                    document.getElementById('save-status').classList.remove('hidden');
+                    document.getElementById('save-status').className = 'text-sm mt-2 text-gray-400';
+                }
+            } catch(e) {
+                document.getElementById('save-status').textContent = 'No variables yet. Add some below.';
+                document.getElementById('save-status').classList.remove('hidden');
+            }
+
+            // Show editable vars
+            showVarEditor();
+        }
+
+        function showVarEditor() {
+            const container = document.getElementById('env-vars');
+            container.innerHTML = `
+                <div class="flex items-center gap-2 text-xs text-gray-500 border-b border-gray-800 pb-2 mb-2">
+                    <span class="flex-1">Key</span>
+                    <span class="flex-1">Value</span>
+                    <span class="w-8"></span>
+                </div>
+            `;
+            // If there are saved vars, show them
+            const keys = Object.keys(CURRENT_VARS);
+            if (keys.length === 0) {
+                // Show one empty row
+                addVarRow();
+            } else {
+                keys.forEach(k => addVarRow(k, CURRENT_VARS[k]));
+            }
+        }
+
+        function addVarRow(key, value) {
+            const container = document.getElementById('env-vars');
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 fade-in';
+            row.innerHTML = `
+                <input type="text" class="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="KEY" value="${key || ''}">
+                <input type="text" class="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-vault-500" placeholder="value" value="${value || ''}">
+                <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-400 text-sm px-2">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        async function saveVars() {
+            const rows = document.querySelectorAll('#env-vars > div:not(:first-child)');
+            const vars = {};
+            rows.forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                const key = inputs[0].value.trim();
+                const value = inputs[1].value;
+                if (key) vars[key] = value;
+            });
+
+            // Client-side encryption (simulated for MVP)
+            const plaintext = JSON.stringify(vars);
+            const key_id = 'client-key-1';
+            const nonce = btoa(crypto.getRandomValues(new Uint8Array(12)).join(','));
+            const tag = btoa(crypto.getRandomValues(new Uint8Array(16)).join(','));
+            const encrypted_data = btoa(unescape(encodeURIComponent(plaintext)));
+
+            CURRENT_VARS = vars;
+
+            try {
+                const data = await api('PUT', `/projects/${CURRENT_PROJECT.id}/envs/${CURRENT_ENV}/vars`, {
+                    encrypted_data,
+                    nonce,
+                    tag,
+                    key_id
+                });
+                document.getElementById('save-status').textContent = '✅ Saved successfully!';
+                document.getElementById('save-status').classList.remove('hidden');
+                document.getElementById('save-status').className = 'text-sm mt-2 text-green-400';
+            } catch(e) {
+                document.getElementById('save-status').textContent = '❌ Error: ' + e.message;
+                document.getElementById('save-status').classList.remove('hidden');
+                document.getElementById('save-status').className = 'text-sm mt-2 text-red-400';
+            }
+        }
+
+        // --- Placeholder functions ---
+        function showHistory() {
+            alert('Version history coming soon!');
+        }
+        function showMembers() {
+            const members = CURRENT_PROJECT.members || [];
+            alert('Members:\n' + members.map(m => '- ' + m.name + ' (' + m.email + ')').join('\n'));
+        }
+
+        // --- Bootstrap ---
+        if (TOKEN) {
+            initApp();
+        }
+    </script>
+</body>
+</html>
